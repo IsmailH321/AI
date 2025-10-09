@@ -3,34 +3,20 @@ import subprocess, sys; subprocess.check_call([sys.executable, "-m", "pip", "ins
 ## Association Rule Mining
 import pandas as pd
 import numpy as np
-import warnings
 from mlxtend.frequent_patterns import apriori, association_rules
-import matplotlib.pyplot as plt
-warnings.filterwarnings("ignore", category=RuntimeWarning)
-df = pd.read_csv(r"INPUT DATASET")
+
+df = pd.read_csv(r"C:\Users\DELL\Desktop\autoscout24-germany-dataset.csv.csv")
 for col in df.columns:
     df[col] = df[col].astype(str)
+
 basket = pd.get_dummies(df)
 frequent_itemsets = apriori(basket, min_support=0.05, use_colnames=True)
 rules = association_rules(frequent_itemsets, metric="confidence", min_threshold=0.6)
 rules = rules.replace([np.inf, -np.inf], np.nan).dropna()
+
 print("Top 10 Association Rules:\n", rules[['antecedents', 'consequents', 'support', 'confidence', 'lift']].head(10))
-plt.figure(figsize=(6,4))
-plt.scatter(rules['support'], rules['confidence'], alpha=0.6, c=rules['lift'], cmap="viridis")
-plt.colorbar(label="Lift")
-plt.xlabel("Support")
-plt.ylabel("Confidence")
-plt.title("Association Rules: Support vs Confidence")
-plt.show()
+
 rules_sorted = rules.sort_values(by="lift", ascending=False).head(10)
-plt.figure(figsize=(8,4))
-plt.barh(range(len(rules_sorted)), rules_sorted['lift'], color="skyblue")
-plt.yticks(range(len(rules_sorted)),
-           [f"{list(a)} → {list(c)}" for a,c in zip(rules_sorted['antecedents'], rules_sorted['consequents'])])
-plt.xlabel("Lift")
-plt.title("Top 10 Association Rules by Lift")
-plt.gca().invert_yaxis()
-plt.show()
 
 
 
@@ -43,38 +29,27 @@ from sklearn.model_selection import train_test_split
 from sklearn.preprocessing import LabelEncoder, StandardScaler
 from sklearn.naive_bayes import GaussianNB
 from sklearn.metrics import classification_report, confusion_matrix
-import matplotlib.pyplot as plt
-import seaborn as sns
-df = pd.read_csv(r"INPUT DATASET")
+
+df = pd.read_csv(r"C:\Users\DELL\Desktop\autoscout24-germany-dataset.csv.csv")
 le = LabelEncoder()
 for col in df.columns:
     if df[col].dtype == 'object':
         df[col] = le.fit_transform(df[col])
+
 X = df.iloc[:, :-1]
 y = df.iloc[:, -1]
 scaler = StandardScaler()
 X = scaler.fit_transform(X)
+
 X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.2, random_state=42)
 model = GaussianNB()
 model.fit(X_train, y_train)
 y_pred = model.predict(X_test)
+
 print("Classification Report:\n", classification_report(y_test, y_pred, zero_division=1))
 print("\nClass Probabilities (first 5 test samples):\n", model.predict_proba(X_test[:5]))
+
 cm = confusion_matrix(y_test, y_pred)
-plt.figure(figsize=(6, 4))
-sns.heatmap(cm, annot=True, fmt='d', cmap='Blues')
-plt.title("Naive Bayes - Confusion Matrix")
-plt.xlabel("Predicted")
-plt.ylabel("Actual")
-plt.show()
-plt.figure(figsize=(6, 4))
-plt.scatter(range(len(y_test)), y_test, label="Actual", alpha=0.7)
-plt.scatter(range(len(y_pred)), y_pred, label="Predicted", alpha=0.7)
-plt.title("Actual vs Predicted Classes (Naive Bayes)")
-plt.xlabel("Sample Index")
-plt.ylabel("Class")
-plt.legend()
-plt.show()
 
 
 
@@ -82,13 +57,12 @@ import subprocess, sys; subprocess.check_call([sys.executable, "-m", "pip", "ins
 
 ## Adaboost Ensemble Learning
 import pandas as pd
-import matplotlib.pyplot as plt
-import seaborn as sns
 from sklearn.ensemble import AdaBoostClassifier
 from sklearn.tree import DecisionTreeClassifier
 from sklearn.model_selection import train_test_split
 from sklearn.metrics import accuracy_score, classification_report, confusion_matrix
 from sklearn.preprocessing import LabelEncoder
+
 df = pd.read_csv(r"INPUT DATASET")
 df.columns = df.columns.str.strip()
 label_encoders = {}
@@ -96,41 +70,33 @@ for col in df.select_dtypes(include=['object']).columns:
     le = LabelEncoder()
     df[col] = le.fit_transform(df[col].astype(str))
     label_encoders[col] = le
+
 X = df.iloc[:, :-1]
 y = df.iloc[:, -1]
+
 X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.2, random_state=42)
+
 weak_clf = DecisionTreeClassifier(max_depth=1, random_state=42)
 weak_clf.fit(X_train, y_train)
 ada_clf = AdaBoostClassifier(estimator=DecisionTreeClassifier(max_depth=1, random_state=42),
                              n_estimators=50, random_state=42)
 ada_clf.fit(X_train, y_train)
+
 y_pred_train_weak = weak_clf.predict(X_train)
 y_pred_test_weak = weak_clf.predict(X_test)
 y_pred_train_ada = ada_clf.predict(X_train)
 y_pred_test_ada = ada_clf.predict(X_test)
+
 print("Weak Classifier Train Accuracy:", accuracy_score(y_train, y_pred_train_weak))
 print("Weak Classifier Test Accuracy: ", accuracy_score(y_test, y_pred_test_weak))
 print("\nAdaBoost Train Accuracy:", accuracy_score(y_train, y_pred_train_ada))
 print("AdaBoost Test Accuracy: ", accuracy_score(y_test, y_pred_test_ada))
 print("\nClassification Report (AdaBoost):")
 print(classification_report(y_test, y_pred_test_ada))
+
 cm = confusion_matrix(y_test, y_pred_test_ada)
-plt.figure(figsize=(6,4))
-sns.heatmap(cm, annot=True, fmt='d', cmap='Blues')
-plt.title("Confusion Matrix (AdaBoost)")
-plt.xlabel("Predicted")
-plt.ylabel("Actual")
-plt.tight_layout()
-plt.show()
 fi = ada_clf.feature_importances_
 indices = fi.argsort()[::-1]
-plt.figure(figsize=(8,4))
-plt.bar([X.columns[i] for i in indices], fi[indices])
-plt.xticks(rotation=45, ha='right')
-plt.title("Feature Importances (AdaBoost) - sorted")
-plt.ylabel("Importance")
-plt.tight_layout()
-plt.show()
 
 
 
@@ -143,35 +109,28 @@ from sklearn.model_selection import train_test_split
 from sklearn.preprocessing import LabelEncoder, StandardScaler
 from sklearn.neural_network import MLPClassifier
 from sklearn.metrics import classification_report, confusion_matrix
-import matplotlib.pyplot as plt
-import seaborn as sns
-df = pd.read_csv(r"INPUT DATA")
+
+df = pd.read_csv(r"C:\Users\DELL\Desktop\autoscout24-germany-dataset.csv.csv")
 le = LabelEncoder()
 for col in df.columns:
     if df[col].dtype == 'object':
         df[col] = le.fit_transform(df[col])
+
 X = df.iloc[:, :-1]
 y = df.iloc[:, -1]
 scaler = StandardScaler()
 X = scaler.fit_transform(X)
+
 X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.2, random_state=42)
+
 model = MLPClassifier(hidden_layer_sizes=(64, 32), max_iter=500, random_state=42)
 model.fit(X_train, y_train)
+
 y_pred = model.predict(X_test)
+
 print("Classification Report:\n", classification_report(y_test, y_pred, zero_division=1))
+
 cm = confusion_matrix(y_test, y_pred)
-plt.figure(figsize=(6, 4))
-sns.heatmap(cm, annot=True, fmt='d', cmap='Blues')
-plt.title("Confusion Matrix")
-plt.xlabel("Predicted")
-plt.ylabel("Actual")
-plt.show()
-plt.figure(figsize=(6, 4))
-plt.plot(model.loss_curve_)
-plt.title("Loss Curve During Training")
-plt.xlabel("Iterations")
-plt.ylabel("Loss")
-plt.show()
 
 
 
@@ -184,50 +143,34 @@ from sklearn.model_selection import train_test_split
 from sklearn.preprocessing import LabelEncoder, StandardScaler
 from sklearn.neighbors import KNeighborsClassifier
 from sklearn.metrics import classification_report, confusion_matrix
-import matplotlib.pyplot as plt
-import seaborn as sns
+
 df = pd.read_csv(r"C:\Users\DELL\Desktop\autoscout24-germany-dataset.csv.csv")
 le = LabelEncoder()
 for col in df.columns:
     if df[col].dtype == 'object':
         df[col] = le.fit_transform(df[col])
+
 X = df.iloc[:, :-1]
 y = df.iloc[:, -1]
 scaler = StandardScaler()
 X = scaler.fit_transform(X)
+
 X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.2, random_state=42)
 k = 5
 model = KNeighborsClassifier(n_neighbors=k)
 model.fit(X_train, y_train)
 y_pred = model.predict(X_test)
+
 print("Classification Report:\n", classification_report(y_test, y_pred, zero_division=1))
+
 cm = confusion_matrix(y_test, y_pred)
-plt.figure(figsize=(6, 4))
-sns.heatmap(cm, annot=True, fmt='d', cmap='Blues')
-plt.title(f"K-NN (k={k}) - Confusion Matrix")
-plt.xlabel("Predicted")
-plt.ylabel("Actual")
-plt.show()
+
 k_values = range(1, 21)
 accuracies = []
 for k_val in k_values:
     knn = KNeighborsClassifier(n_neighbors=k_val)
     knn.fit(X_train, y_train)
     accuracies.append(knn.score(X_test, y_test))
-plt.figure(figsize=(6, 4))
-plt.plot(k_values, accuracies, marker='o')
-plt.title("Accuracy vs. Number of Neighbors")
-plt.xlabel("Number of Neighbors (k)")
-plt.ylabel("Accuracy")
-plt.show()
-plt.figure(figsize=(6, 4))
-plt.scatter(range(len(y_test)), y_test, label="Actual", alpha=0.7)
-plt.scatter(range(len(y_pred)), y_pred, label="Predicted", alpha=0.7)
-plt.title("Actual vs Predicted Classes")
-plt.xlabel("Sample Index")
-plt.ylabel("Class")
-plt.legend()
-plt.show()
 
 
 
@@ -240,46 +183,47 @@ from sklearn.model_selection import train_test_split, GridSearchCV
 from sklearn.preprocessing import LabelEncoder, StandardScaler
 from sklearn.svm import SVC
 from sklearn.metrics import classification_report, confusion_matrix, roc_curve, auc
-import matplotlib.pyplot as plt
-import seaborn as sns
 import warnings
 warnings.filterwarnings("ignore")
+
 data = pd.read_csv(r"INPUT DATASET")
 data.dropna(inplace=True)
+
 label_encoders = {}
 for column in data.select_dtypes(include=['object']).columns:
     le = LabelEncoder()
     data[column] = le.fit_transform(data[column])
     label_encoders[column] = le
+
 X = data.drop("gear", axis=1)
 y = data["gear"]
 scaler = StandardScaler()
 X_scaled = scaler.fit_transform(X)
+
 X_train, X_test, y_train, y_test = train_test_split(X_scaled, y, test_size=0.2, random_state=42)
+
 svm = SVC(probability=True)
 param_grid = {
     'C': [0.1, 1, 10],
     'gamma': ['scale', 0.01, 0.001],
     'kernel': ['rbf', 'linear']
 }
+
 grid = GridSearchCV(svm, param_grid, refit=True, verbose=1, cv=5)
 grid.fit(X_train, y_train)
+
 y_pred = grid.predict(X_test)
+
 print("Best Parameters:", grid.best_params_)
 print("\nClassification Report:\n", classification_report(y_test, y_pred))
 print("Confusion Matrix:\n", confusion_matrix(y_test, y_pred))
+
 y_prob = grid.predict_proba(X_test)
 fpr = {}
 tpr = {}
 roc_auc = {}
+
 for i in range(len(np.unique(y))):
     fpr[i], tpr[i], _ = roc_curve(y_test == i, y_prob[:, i])
     roc_auc[i] = auc(fpr[i], tpr[i])
-    plt.plot(fpr[i], tpr[i], label=f'Class {i} (AUC = {roc_auc[i]:.2f})')
-plt.plot([0, 1], [0, 1], 'k--')
-plt.title('ROC Curve')
-plt.xlabel('False Positive Rate')
-plt.ylabel('True Positive Rate')
-plt.legend()
-plt.grid(True)
-plt.show()
+
